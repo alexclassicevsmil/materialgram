@@ -466,6 +466,8 @@ PRIVATE
     ui/chat/chat_style_radius.h
     ui/chat/chat_theme.cpp
     ui/chat/chat_theme.h
+    ui/chat/chat_weather.cpp
+    ui/chat/chat_weather.h
     ui/chat/chat_theme_readability.cpp
     ui/chat/chat_theme_readability.h
     ui/chat/chats_filter_tag.cpp

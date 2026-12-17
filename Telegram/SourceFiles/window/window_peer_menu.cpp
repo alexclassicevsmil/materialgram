@@ -138,6 +138,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_premium.h"
 #include "styles/style_wallet.h"
 
+#include "ui/chat/chat_weather.h"
+#include "styles/style_media_player.h" // mediaPlayerMenuCheck
+
 #include <QAction>
 #include <QtWidgets/QApplication>
 
@@ -1966,6 +1969,24 @@ void Filler::fillContextMenuActions() {
 
 void Filler::fillHistoryActions() {
 	addToggleMuteSubmenu(true);
+	_addAction(PeerMenuCallback::Args{
+		.text = u"Осадки"_q,
+		.handler = nullptr,
+		.icon = &st::menuIconCustomize,
+		.fillSubmenu = [](not_null<Ui::PopupMenu*> menu) {
+			const auto add = [&](const QString &text, Ui::Weather value) {
+				menu->addAction(
+					text,
+					[=] { Ui::SetWeather(value); },
+					((Ui::CurrentWeather() == value)
+						? &st::mediaPlayerMenuCheck
+						: nullptr));
+			};
+			add(u"Снег"_q, Ui::Weather::Snow);
+			add(u"Дождь"_q, Ui::Weather::Rain);
+			add(u"Нет"_q, Ui::Weather::None);
+		},
+	});
 	addCreateTopic();
 	addInfo();
 	addViewAsTopics();

@@ -185,6 +185,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/group_call_bar.h"
 #include "ui/chat/requests_bar.h"
 #include "ui/chat/chat_theme.h"
+#include "ui/chat/chat_weather.h"
 #include "ui/chat/chat_style.h"
 #include "ui/widgets/checkbox.h"
 #include "ui/widgets/elastic_scroll.h"
@@ -8261,6 +8262,16 @@ void HistoryWidget::resizeEvent(QResizeEvent *e) {
 
 void HistoryWidget::updateControlsGeometry() {
 	const auto width = this->width();
+
+	if (!_weather) {
+		_weather = base::make_unique_q<Ui::WeatherWidget>(this);
+		_weather->show();
+		_weather->lower();
+		_scroll->geometryValue(
+		) | rpl::on_next([=](QRect geometry) {
+			_weather->setGeometry(geometry);
+		}, _weather->lifetime());
+	}
 
 	_topBar->resizeToWidth(width);
 	_topBar->moveToLeft(0, 0);
