@@ -2042,10 +2042,11 @@ winarm:
 win:
     cargo new --lib --vcs none tdesktop_rust
     cd tdesktop_rust
+    copy /Y ..\\wallet-engine\\Cargo.lock .
     echo pub use ::tlottie;> src\\lib.rs
     echo pub use ::wallet_engine;>> src\\lib.rs
-    cargo add --path ..\\tlottie --features c-api
     cargo add --path ..\\wallet-engine
+    cargo add --path ..\\tlottie --features c-api
     cargo rustc --lib --release ^
         --crate-type staticlib --crate-type cdylib ^
         %RUST_BUILD_STD% ^
