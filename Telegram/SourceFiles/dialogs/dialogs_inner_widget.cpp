@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_inner_widget.h"
 
+#include "mainwidget.h"
+#include "ui/chat/chat_theme.h"
+#include "ui/chat/message_bubble.h"
+
 #include "dialogs/dialogs_three_state_icon.h"
 #include "dialogs/ui/chat_search_empty.h"
 #include "dialogs/ui/chat_search_in.h"
@@ -310,7 +314,10 @@ InnerWidget::InnerWidget(
 	+ st::defaultDialogRow.padding.left())
 , _childListShown(std::move(childListShown))
 , _freezeTimer([=] { _shownList->unfreeze(); update(); }) {
-	setAttribute(Qt::WA_OpaquePaintEvent, true);
+	_controller->defaultChatTheme()->repaintBackgroundRequests(
+	) | rpl::on_next([=] {
+		update();
+	}, lifetime());
 	setAccessibleName(tr::lng_recent_chats(tr::now));
 
 	_communityViewable.setRepaint([=] { update(); });
@@ -1031,6 +1038,17 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 		Window::GifPauseReason::Any);
 	auto fullWidth = width();
 	const auto r = e->rect();
+	const auto glass = _controller->defaultChatTheme()->glass();
+	if (glass) {
+		const auto content = _controller->content();
+		const auto origin = content->mapFromGlobal(mapToGlobal(QPoint()));
+		Ui::PaintGlass(
+			p,
+			glass,
+			QRect(-origin, content->size()),
+			r,
+			st::dialogsBg->c);
+	}
 	auto dialogsClip = r;
 	const auto ms = crl::now();
 	const auto childListShown = _childListShown.current();
@@ -1047,10 +1065,13 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 		.paused = videoPaused,
 		.narrow = (fullWidth < st::columnMinimalWidthLeft / 2),
 		.insideCommunity = communityModeShown(),
+		.glass = (glass != nullptr),
 	};
 	const auto fillGuard = gsl::finally([&] {
 		// We translate painter down, but it'll be cropped below rect.
-		p.fillRect(rect(), context.currentBg);
+		if (!glass) {
+			p.fillRect(rect(), context.currentBg);
+		}
 	});
 	const auto paintRow = [&](
 			not_null<Row*> row,
@@ -1229,8 +1250,15 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 						? history->peer->userpicUniqueKey(
 							row->userpicView())
 						: std::pair<uint64, uint64>();
+					// Overlays are repainted over these holes.
+					q.setCompositionMode(QPainter::CompositionMode_Source);
 					if (!cached.badge.isEmpty()) {
-						q.fillRect(cached.badge, st::dialogsBg);
+						q.fillRect(
+							cached.badge,
+							glass ? QColor(Qt::transparent) : st::dialogsBg->c);
+					}
+					if (glass && !cached.preview.isEmpty()) {
+						q.fillRect(cached.preview, Qt::transparent);
 					}
 					_cachedRows[cacheKey] = std::move(cached);
 				});
@@ -3754,13 +3782,13 @@ void InnerWidget::paintAnimatedPreview(
 		return;
 	}
 	if (cached.band.size() != size) {
-		cached.band = QImage(size, QImage::Format_RGB32);
+		cached.band = QImage(size, QImage::Format_ARGB32_Premultiplied);
 		cached.band.setDevicePixelRatio(ratio);
 		cached.bandDirty = true;
 	}
 	if (cached.bandDirty) {
 		cached.bandDirty = false;
-		cached.band.fill(st::dialogsBg->c);
+		cached.band.fill(context.glass ? QColor(Qt::transparent) : st::dialogsBg->c);
 		auto q = Painter(&cached.band);
 		q.setInactive(p.inactive());
 		q.translate(-geometry.topLeft());

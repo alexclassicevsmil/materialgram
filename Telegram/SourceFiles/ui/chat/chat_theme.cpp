@@ -33,8 +33,27 @@ constexpr auto kMinimumTiledSize = 512;
 constexpr auto kMaxSize = 2960;
 constexpr auto kGlassScale = 8;
 constexpr auto kGlassRadius = 6;
+constexpr auto kGlassSide = 240;
+constexpr auto kGlassSaturation = 3.;
 constexpr auto kMaxContrastValue = 21.;
 constexpr auto kMinAcceptableContrast = 1.14;// 4.5;
+
+void Saturate(QImage &image, double amount) {
+	for (auto y = 0; y != image.height(); ++y) {
+		const auto line = reinterpret_cast<QRgb*>(image.scanLine(y));
+		for (auto x = 0; x != image.width(); ++x) {
+			const auto pixel = line[x];
+			const auto r = qRed(pixel);
+			const auto g = qGreen(pixel);
+			const auto b = qBlue(pixel);
+			const auto gray = 0.213 * r + 0.715 * g + 0.072 * b;
+			const auto boost = [&](int value) {
+				return std::clamp(int(gray + amount * (value - gray)), 0, 255);
+			};
+			line[x] = qRgb(boost(r), boost(g), boost(b));
+		}
+	}
+}
 
 [[nodiscard]] QColor DefaultBackgroundColor() {
 	return QColor(255, 255, 255);
@@ -651,29 +670,44 @@ const BackgroundState &ChatTheme::backgroundState(QSize area) {
 const QPixmap *ChatTheme::glass() {
 	const auto &color = background().colorForFill;
 	const auto &now = _backgroundState.now;
-	if (!color && (now.pixmap.isNull() || now.area.isEmpty())) {
+	const auto cached = !now.pixmap.isNull() && !now.area.isEmpty();
+	// Until the chat was painted once, blur the wallpaper source itself.
+	const auto &source = !background().gradientForFill.isNull()
+		? background().gradientForFill
+		: background().prepared;
+	if (!color && !cached && source.isNull()) {
 		return nullptr;
 	}
 	const auto key = color
 		? -qint64(color->rgba()) - 1
-		: now.pixmap.cacheKey();
+		: cached
+		? now.pixmap.cacheKey()
+		: source.cacheKey();
 	if (_glass.isNull() || _glassKey != key) {
 		_glassKey = key;
+		const auto area = cached ? now.area : source.size();
 		const auto size = color
 			? QSize(1, 1)
-			: (now.area / kGlassScale).expandedTo(QSize(1, 1));
+			: cached
+			? (area / kGlassScale).expandedTo(QSize(1, 1))
+			: area.scaled(kGlassSide, kGlassSide, Qt::KeepAspectRatio);
 		auto image = QImage(size, QImage::Format_ARGB32_Premultiplied);
 		image.fill(color ? *color : QColor(0, 0, 0));
 		if (!color) {
 			auto p = QPainter(&image);
 			p.setRenderHint(QPainter::SmoothPixmapTransform);
-			p.scale(
-				size.width() / double(now.area.width()),
-				size.height() / double(now.area.height()));
-			p.drawPixmap(now.x, now.y, now.pixmap);
+			if (cached) {
+				p.scale(
+					size.width() / double(area.width()),
+					size.height() / double(area.height()));
+				p.drawPixmap(now.x, now.y, now.pixmap);
+			} else {
+				p.drawImage(QRect(QPoint(), size), source);
+			}
 		}
-		_glass = PixmapFromImage(
-			Images::BlurLargeImage(std::move(image), kGlassRadius));
+		image = Images::BlurLargeImage(std::move(image), kGlassRadius);
+		Saturate(image, kGlassSaturation);
+		_glass = PixmapFromImage(std::move(image));
 	}
 	return &_glass;
 }

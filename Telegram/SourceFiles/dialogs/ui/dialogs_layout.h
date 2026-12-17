@@ -77,6 +77,7 @@ struct PaintContext {
 	bool narrow = false;
 	bool displayUnreadInfo = false;
 	bool insideCommunity = false;
+	bool glass = false; // Blurred wallpaper is already under the row.
 };
 
 extern const char kOptionDialogsMuteIcon[];

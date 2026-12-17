@@ -41,7 +41,8 @@ public:
 			p.drawImage(0, 0, i->second);
 			return;
 		}
-		auto image = QImage(physicalSize, QImage::Format_RGB32);
+		auto image = QImage(physicalSize, QImage::Format_ARGB32_Premultiplied);
+		image.fill(Qt::transparent);
 		image.setDevicePixelRatio(ratio);
 		paintToImage(image);
 		p.drawImage(0, 0, image);

@@ -484,7 +484,15 @@ void PaintRow(
 	if (swipeTranslation) {
 		p.translate(swipeMirrored ? swipeTranslation : -swipeTranslation, 0);
 	}
-	p.fillRect(geometry, bg);
+	if (!context.glass) {
+		p.fillRect(geometry, bg);
+	} else if (context.active || context.selected) {
+		auto color = (context.active
+			? st::dialogsBgActive
+			: st::dialogsBgOver)->c;
+		color.setAlphaF(context.active ? 0.8 : 0.6);
+		p.fillRect(geometry, color);
+	}
 	if (!(flags & Flag::TopicJumpRipple)) {
 		auto ripple = context.active
 			? st::dialogsRippleBgActive

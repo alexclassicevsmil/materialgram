@@ -18,12 +18,41 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtGui/QPainterPath>
 
 namespace Ui {
+
+[[nodiscard]] QColor GlassOutline(const QColor &background);
+
 namespace {
 
 using Corner = BubbleCornerRounding;
 
-constexpr auto kGlassAlpha = 0.72;
-constexpr auto kGlassPatternOpacity = 0.75;
+constexpr auto kGlassAlpha = 0.70;
+constexpr auto kGlassPatternOpacity = 0.70;
+constexpr auto kNoiseSide = 128;
+constexpr auto kNoiseMaxAlpha = 14;
+
+// Fine grain over the glass, tiled. Fixed seed, so it never flickers.
+[[nodiscard]] const QPixmap &GlassNoise() {
+	static const auto result = [] {
+		auto image = QImage(
+			kNoiseSide,
+			kNoiseSide,
+			QImage::Format_ARGB32_Premultiplied);
+		auto seed = uint32(2463534242U);
+		for (auto y = 0; y != kNoiseSide; ++y) {
+			const auto line = reinterpret_cast<QRgb*>(image.scanLine(y));
+			for (auto x = 0; x != kNoiseSide; ++x) {
+				seed ^= seed << 13;
+				seed ^= seed >> 17;
+				seed ^= seed << 5;
+				const auto alpha = int((seed >> 8) % (kNoiseMaxAlpha + 1));
+				const auto value = (seed & 1) ? alpha : 0;
+				line[x] = qRgba(value, value, value, alpha);
+			}
+		}
+		return QPixmap::fromImage(std::move(image));
+	}();
+	return result;
+}
 
 [[nodiscard]] bool UsePatternBubble(const SimpleBubble &args) {
 	return !args.selected
@@ -327,13 +356,13 @@ void PaintGlassBubble(QPainter &p, const SimpleBubble &args) {
 		p.setBrush(GlassTint(args, args.selected));
 		p.drawPath(path);
 	}
+	p.setBrush(QBrush(GlassNoise()));
+	p.drawPath(path);
 
-	const auto dark = (args.st->messageStyle(false, false).msgBg->c.lightness()
-		< 128);
 	const auto line = double(st::lineWidth);
 	p.setBrush(Qt::NoBrush);
 	p.setPen(QPen(
-		dark ? QColor(255, 255, 255, 36) : QColor(0, 0, 0, 30),
+		GlassOutline(args.st->messageStyle(false, false).msgBg->c),
 		line));
 	p.drawPath(BubblePath(
 		QRectF(args.geometry).adjusted(
@@ -369,6 +398,13 @@ void PaintGlass(
 	p.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
 	tint.setAlphaF(tint.alphaF() * kGlassAlpha);
 	p.fillRect(rect, tint);
+	p.fillRect(rect, QBrush(GlassNoise()));
+}
+
+QColor GlassOutline(const QColor &background) {
+	return (background.lightness() < 128)
+		? QColor(255, 255, 255, 204)
+		: QColor(0, 0, 0, 122);
 }
 
 std::unique_ptr<BubblePattern> PrepareBubblePattern(

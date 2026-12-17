@@ -138,6 +138,9 @@ void PaintGlass(
 	const QRect &rect,
 	QColor tint);
 
+// Thin edge of a glass surface, light on dark themes and dark on light ones.
+[[nodiscard]] QColor GlassOutline(const QColor &background);
+
 void PaintBubble(QPainter &p, const SimpleBubble &args);
 void PaintBubble(QPainter &p, const ComplexBubble &args);
 void PaintBubble(QPainter &p, const BubbleWithGaps &args);

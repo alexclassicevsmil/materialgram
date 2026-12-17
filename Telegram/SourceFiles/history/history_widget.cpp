@@ -11304,6 +11304,9 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 		QRect(0, content->backgroundFromY(), width(), content->height()),
 		myrtlrect(0, backy, width(), backh),
 		st::historyReplyBg->c);
+	p.fillRect(
+		myrtlrect(0, backy, width(), st::lineWidth),
+		Ui::GlassOutline(st::historyReplyBg->c));
 
 	const auto media = (!_previewDrawPreview && drawMsgText)
 		? drawMsgText->media()
