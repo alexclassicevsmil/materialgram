@@ -203,6 +203,7 @@ struct ChatPaintHighlight {
 struct ChatPaintContext {
 	not_null<const ChatStyle*> st;
 	const BubblePattern *bubblesPattern = nullptr;
+	const QPixmap *glass = nullptr;
 	ReactionPaintInfo *reactionInfo = nullptr;
 	QRect viewport;
 	QRect area;

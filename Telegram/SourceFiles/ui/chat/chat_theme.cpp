@@ -31,6 +31,8 @@ constexpr auto kCacheBackgroundFastTimeout = crl::time(200);
 constexpr auto kBackgroundFadeDuration = crl::time(200);
 constexpr auto kMinimumTiledSize = 512;
 constexpr auto kMaxSize = 2960;
+constexpr auto kGlassScale = 8;
+constexpr auto kGlassRadius = 6;
 constexpr auto kMaxContrastValue = 21.;
 constexpr auto kMinAcceptableContrast = 1.14;// 4.5;
 
@@ -609,6 +611,7 @@ ChatPaintContext ChatTheme::preparePaintContext(
 	return {
 		.st = st,
 		.bubblesPattern = _bubblesBackgroundPattern.get(),
+		.glass = glass(),
 		.viewport = viewport,
 		.area = area,
 		.clip = clip,
@@ -643,6 +646,36 @@ const BackgroundState &ChatTheme::backgroundState(QSize area) {
 	}
 	generateNextBackgroundRotation();
 	return _backgroundState;
+}
+
+const QPixmap *ChatTheme::glass() {
+	const auto &color = background().colorForFill;
+	const auto &now = _backgroundState.now;
+	if (!color && (now.pixmap.isNull() || now.area.isEmpty())) {
+		return nullptr;
+	}
+	const auto key = color
+		? -qint64(color->rgba()) - 1
+		: now.pixmap.cacheKey();
+	if (_glass.isNull() || _glassKey != key) {
+		_glassKey = key;
+		const auto size = color
+			? QSize(1, 1)
+			: (now.area / kGlassScale).expandedTo(QSize(1, 1));
+		auto image = QImage(size, QImage::Format_ARGB32_Premultiplied);
+		image.fill(color ? *color : QColor(0, 0, 0));
+		if (!color) {
+			auto p = QPainter(&image);
+			p.setRenderHint(QPainter::SmoothPixmapTransform);
+			p.scale(
+				size.width() / double(now.area.width()),
+				size.height() / double(now.area.height()));
+			p.drawPixmap(now.x, now.y, now.pixmap);
+		}
+		_glass = PixmapFromImage(
+			Images::BlurLargeImage(std::move(image), kGlassRadius));
+	}
+	return &_glass;
 }
 
 void ChatTheme::clearBackgroundState() {

@@ -13,11 +13,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/torn_edge.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_style.h"
+#include "styles/style_basic.h"
+
+#include <QtGui/QPainterPath>
 
 namespace Ui {
 namespace {
 
 using Corner = BubbleCornerRounding;
+
+constexpr auto kGlassAlpha = 0.72;
+constexpr auto kGlassPatternOpacity = 0.75;
 
 [[nodiscard]] bool UsePatternBubble(const SimpleBubble &args) {
 	return !args.selected
@@ -259,7 +265,111 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 	});
 }
 
+[[nodiscard]] QPainterPath BubblePath(
+		const QRectF &rect,
+		BubbleRounding rounding) {
+	const auto size = [](Corner corner) {
+		return 2. * ((corner == Corner::Large)
+			? BubbleRadiusLarge()
+			: (corner == Corner::None)
+			? BubbleRadiusSmall()
+			: 0);
+	};
+	const auto tl = size(rounding.topLeft);
+	const auto tr = size(rounding.topRight);
+	const auto bl = size(rounding.bottomLeft);
+	const auto br = size(rounding.bottomRight);
+	auto path = QPainterPath();
+	path.moveTo(rect.left() + tl / 2., rect.top());
+	path.lineTo(rect.right() - tr / 2., rect.top());
+	path.arcTo(rect.right() - tr, rect.top(), tr, tr, 90., -90.);
+	path.lineTo(rect.right(), rect.bottom() - br / 2.);
+	path.arcTo(rect.right() - br, rect.bottom() - br, br, br, 0., -90.);
+	path.lineTo(rect.left() + bl / 2., rect.bottom());
+	path.arcTo(rect.left(), rect.bottom() - bl, bl, bl, 270., -90.);
+	path.lineTo(rect.left(), rect.top() + tl / 2.);
+	path.arcTo(rect.left(), rect.top(), tl, tl, 180., -90.);
+	path.closeSubpath();
+	return path;
+}
+
+[[nodiscard]] QColor GlassTint(const SimpleBubble &args, bool selected) {
+	auto result = args.st->messageStyle(args.outbg, selected).msgBg->c;
+	result.setAlphaF(result.alphaF() * kGlassAlpha);
+	return result;
+}
+
+void PaintGlassBubble(QPainter &p, const SimpleBubble &args) {
+	const auto path = BubblePath(args.geometry, args.rounding);
+	const auto &viewport = args.patternViewport;
+
+	p.save();
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setRenderHint(QPainter::SmoothPixmapTransform);
+	p.setPen(Qt::NoPen);
+
+	auto brush = QBrush(*args.glass);
+	auto transform = QTransform::fromTranslate(viewport.x(), viewport.y());
+	transform.scale(
+		viewport.width() / double(args.glass->width()),
+		viewport.height() / double(args.glass->height()));
+	brush.setTransform(transform);
+	p.setBrush(brush);
+	p.drawPath(path);
+
+	if (UsePatternBubble(args)) {
+		auto simple = args;
+		simple.shadowed = false;
+		p.setOpacity(p.opacity() * kGlassPatternOpacity);
+		PaintPatternBubble(p, simple);
+		p.setOpacity(p.opacity() / kGlassPatternOpacity);
+	} else {
+		p.setBrush(GlassTint(args, args.selected));
+		p.drawPath(path);
+	}
+
+	const auto dark = (args.st->messageStyle(false, false).msgBg->c.lightness()
+		< 128);
+	const auto line = double(st::lineWidth);
+	p.setBrush(Qt::NoBrush);
+	p.setPen(QPen(
+		dark ? QColor(255, 255, 255, 36) : QColor(0, 0, 0, 30),
+		line));
+	p.drawPath(BubblePath(
+		QRectF(args.geometry).adjusted(
+			line / 2.,
+			line / 2.,
+			-line / 2.,
+			-line / 2.),
+		args.rounding));
+	p.restore();
+}
+
 } // namespace
+
+void PaintGlass(
+		QPainter &p,
+		const QPixmap *glass,
+		const QRect &viewport,
+		const QRect &rect,
+		QColor tint) {
+	if (!glass || viewport.isEmpty()) {
+		p.fillRect(rect, tint);
+		return;
+	}
+	const auto sx = glass->width() / double(viewport.width());
+	const auto sy = glass->height() / double(viewport.height());
+	const auto smooth = p.testRenderHint(QPainter::SmoothPixmapTransform);
+	p.setRenderHint(QPainter::SmoothPixmapTransform);
+	p.drawPixmap(QRectF(rect), *glass, QRectF(
+		(rect.x() - viewport.x()) * sx,
+		(rect.y() - viewport.y()) * sy,
+		rect.width() * sx,
+		rect.height() * sy));
+	p.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
+	tint.setAlphaF(tint.alphaF() * kGlassAlpha);
+	p.fillRect(rect, tint);
+}
 
 std::unique_ptr<BubblePattern> PrepareBubblePattern(
 		not_null<const style::palette*> st) {
@@ -307,7 +417,9 @@ void FinishBubblePatternOnMain(not_null<BubblePattern*> pattern) {
 }
 
 void PaintBubble(QPainter &p, const SimpleBubble &args) {
-	if (UsePatternBubble(args)) {
+	if (args.glass && !args.patternViewport.isEmpty()) {
+		PaintGlassBubble(p, args);
+	} else if (UsePatternBubble(args)) {
 		PaintPatternBubble(p, args);
 	} else {
 		PaintSolidBubble(p, args);
@@ -324,6 +436,21 @@ void PaintBubble(QPainter &p, const ComplexBubble &args) {
 	const auto width = rect.width();
 	const auto top = rect.y();
 	const auto bottom = top + rect.height();
+	if (args.simple.glass && !args.simple.patternViewport.isEmpty()) {
+		PaintBubble(p, args.simple);
+		const auto path = BubblePath(rect, args.simple.rounding);
+		const auto tint = GlassTint(args.simple, true);
+		for (const auto &selected : args.selection) {
+			p.save();
+			p.setRenderHint(QPainter::Antialiasing);
+			p.setClipRect(
+				QRect(left, selected.top, width, selected.height),
+				Qt::IntersectClip);
+			p.fillPath(path, tint);
+			p.restore();
+		}
+		return;
+	}
 	auto from = top;
 	for (const auto &selected : args.selection) {
 		if (selected.top > from) {
@@ -355,11 +482,19 @@ void PaintBubble(QPainter &p, const ComplexBubble &args) {
 	}
 }
 
-void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
-	if (args.gaps.empty()) {
-		PaintBubble(p, args.simple);
+void PaintBubble(QPainter &p, const BubbleWithGaps &with) {
+	if (with.gaps.empty()) {
+		PaintBubble(p, with.simple);
 		return;
 	}
+	// Torn bubbles stay opaque, their edges are painted from solid masks.
+	auto plain = with.simple;
+	plain.glass = nullptr;
+	const auto args = BubbleWithGaps{
+		.simple = plain,
+		.gaps = with.gaps,
+		.torn = with.torn,
+	};
 	const auto rect = args.simple.geometry;
 	const auto left = rect.x();
 	const auto width = rect.width();

@@ -184,6 +184,8 @@ public:
 		QRect clip,
 		bool paused);
 	[[nodiscard]] const BackgroundState &backgroundState(QSize area);
+	// Small blurred copy of the wallpaper, nullptr while there is none.
+	[[nodiscard]] const QPixmap *glass();
 	void clearBackgroundState();
 	[[nodiscard]] rpl::producer<> repaintBackgroundRequests() const;
 	void rotateComplexGradientBackground();
@@ -227,6 +229,9 @@ private:
 	QSize _cacheBackgroundArea;
 	crl::time _lastBackgroundAreaChangeTime = 0;
 	std::optional<base::Timer> _cacheBackgroundTimer;
+
+	QPixmap _glass;
+	qint64 _glassKey = 0;
 
 	CachedBackground _bubblesBackground;
 	QImage _bubblesBackgroundPrepared;

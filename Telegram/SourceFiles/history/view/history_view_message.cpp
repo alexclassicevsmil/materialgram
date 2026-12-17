@@ -1971,6 +1971,7 @@ void Message::draw(Painter &p, const PaintContext &context) const {
 			.geometry = g,
 			.pattern = context.bubblesPattern,
 			.patternViewport = context.viewport,
+			.glass = context.glass,
 			.outerWidth = width(),
 			.selected = context.selected(),
 			.outbg = context.outbg,

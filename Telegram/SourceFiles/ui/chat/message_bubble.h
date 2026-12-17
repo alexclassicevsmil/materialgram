@@ -108,6 +108,7 @@ struct SimpleBubble {
 	QRect geometry;
 	const BubblePattern *pattern = nullptr;
 	QRect patternViewport;
+	const QPixmap *glass = nullptr;
 	int outerWidth = 0;
 	bool selected = false;
 	bool shadowed = true;
@@ -127,6 +128,15 @@ struct BubbleWithGaps {
 	const std::vector<BubbleSelectionInterval> &gaps;
 	not_null<TornEdgeCache*> torn;
 };
+
+// Frosted glass: a piece of the blurred wallpaper under a translucent tint.
+// 'viewport' is where the whole wallpaper lies in painter coordinates.
+void PaintGlass(
+	QPainter &p,
+	const QPixmap *glass,
+	const QRect &viewport,
+	const QRect &rect,
+	QColor tint);
 
 void PaintBubble(QPainter &p, const SimpleBubble &args);
 void PaintBubble(QPainter &p, const ComplexBubble &args);

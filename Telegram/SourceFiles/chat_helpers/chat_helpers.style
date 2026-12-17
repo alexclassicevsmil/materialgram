@@ -1304,6 +1304,9 @@ historyComposeField: InputField(defaultInputField) {
 	borderActive: 0px;
 	duration: 100;
 }
+historyComposeFieldGlass: InputField(historyComposeField) {
+	textBg: transparent;
+}
 historyComposeFieldMaxHeight: 224px;
 historyComposeFieldFadeHeight: 6px;
 historySendRight: 2px;
@@ -1395,6 +1398,9 @@ historyAttachEmoji: EmojiButton {
 	bg: historyComposeAreaBg;
 	lineFg: historyEmojiCircleFg;
 	lineFgOver: historyEmojiCircleFgOver;
+}
+historyAttachEmojiGlass: EmojiButton(historyAttachEmoji) {
+	bg: transparent;
 }
 boxAttachEmoji: EmojiButton(historyAttachEmoji) {
 	bg: transparent;
