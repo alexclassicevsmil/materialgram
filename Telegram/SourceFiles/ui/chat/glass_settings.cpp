@@ -63,7 +63,7 @@ GlassRange GlassRangeOf(GlassSetting setting) {
 	case GlassSetting::Density: return { 0, 100, 70 };
 	case GlassSetting::Noise: return { 0, 100, 20 };
 	case GlassSetting::Outline: return { 0, 100, 80 };
-	case GlassSetting::Snow: return { 20, 150, 60 };
+	case GlassSetting::Snow: return { 30, 150, 60 };
 	}
 	Unexpected("Glass setting.");
 }
@@ -90,6 +90,15 @@ void SetGlassValue(GlassSetting setting, int value) {
 
 int GlassRevision() {
 	return g_revision;
+}
+
+int CornerRadiusPercent() {
+	return base::options::value<int>("ui-corner-radius");
+}
+
+void SetCornerRadiusPercent(int value) {
+	base::options::lookup<int>("ui-corner-radius").set(
+		std::clamp(value, 0, 200));
 }
 
 } // namespace Ui

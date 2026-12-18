@@ -675,6 +675,9 @@ public:
 	void clearCachedChatThemes();
 	void pushLastUsedChatTheme(const std::shared_ptr<Ui::ChatTheme> &theme);
 	[[nodiscard]] not_null<Ui::ChatTheme*> currentChatTheme() const;
+	[[nodiscard]] rpl::producer<> chatThemeRepaints() const {
+		return _chatThemeRepaints.events();
+	}
 
 	void overridePeerTheme(
 		not_null<PeerData*> peer,
@@ -880,6 +883,8 @@ private:
 	rpl::event_stream<> _giftSymbolLoaded;
 	const std::unique_ptr<Ui::ChatStyle> _chatStyle;
 	std::weak_ptr<Ui::ChatTheme> _chatStyleTheme;
+	rpl::event_stream<> _chatThemeRepaints;
+	rpl::lifetime _chatStyleThemeLifetime;
 	std::deque<std::shared_ptr<Ui::ChatTheme>> _lastUsedCustomChatThemes;
 	rpl::variable<PeerThemeOverride> _peerThemeOverride;
 

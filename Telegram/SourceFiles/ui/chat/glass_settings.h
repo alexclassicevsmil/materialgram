@@ -26,4 +26,8 @@ void SetGlassValue(GlassSetting setting, int value);
 // Changes every time any glass setting is changed.
 [[nodiscard]] int GlassRevision();
 
+// Roundness of all corners in percent, applied after restart.
+[[nodiscard]] int CornerRadiusPercent();
+void SetCornerRadiusPercent(int value);
+
 } // namespace Ui

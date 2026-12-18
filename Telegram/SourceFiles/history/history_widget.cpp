@@ -315,7 +315,7 @@ HistoryWidget::HistoryWidget(
 	st::historyComposeButton)
 , _reportMessages(this, QString(), st::historyComposeButton)
 , _attachToggle(this, st::historyAttach)
-, _tabbedSelectorToggle(this, st::historyAttachEmojiGlass)
+, _tabbedSelectorToggle(this, st::historyAttachEmoji)
 , _botKeyboardShow(this, st::historyBotKeyboardShow)
 , _botKeyboardHide(this, st::historyBotKeyboardHide)
 , _botCommandStart(this, st::historyBotCommandStart)
@@ -327,7 +327,7 @@ HistoryWidget::HistoryWidget(
 , _forwardPanel(std::make_unique<ForwardPanel>([=] { updateField(); }))
 , _field(
 	this,
-	st::historyComposeFieldGlass,
+	st::historyComposeField,
 	Ui::InputField::Mode::MultiLine,
 	tr::lng_message_ph())
 , _richDraftPreview(std::make_unique<HistoryView::Controls::RichDraftPreview>(
@@ -574,7 +574,7 @@ HistoryWidget::HistoryWidget(
 		showPremiumToast(document);
 		return false;
 	});
-	InitMessageFieldFade(_field, st::historyComposeFieldGlass.textBg);
+	InitMessageFieldFade(_field, st::historyComposeField.textBg);
 
 	setupFastButtonMode();
 	initAiButton();
@@ -9661,6 +9661,25 @@ void HistoryWidget::checkPinnedBarState() {
 		return controller()->isGifPausedAtLeastFor(
 			Window::GifPauseReason::Any);
 	}, controller()->gifPauseLevelChanged());
+	_pinnedBar->setBackgroundPainter([=](
+			QPainter &p,
+			not_null<QWidget*> widget,
+			QRect clip) {
+		const auto content = controller()->content();
+		Ui::PaintGlass(
+			p,
+			controller()->currentChatTheme()->glass(),
+			QRect(
+				-content->mapFromGlobal(
+					widget->mapToGlobal(QPoint())).x(),
+				content->backgroundFromY() - widget->mapTo(
+					this,
+					QPoint()).y(),
+				content->width(),
+				content->height()),
+			clip,
+			st::historyPinnedBg->c);
+	});
 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
 		_peer,
 		MsgId(0), // topicRootId
@@ -11309,17 +11328,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 	}
 	p.setInactive(
 		controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
-	const auto content = controller()->content();
-	Ui::PaintGlass(
-		p,
-		controller()->currentChatTheme()->glass(),
-		QRect(
-			-content->mapFromGlobal(mapToGlobal(QPoint())).x(),
-			content->backgroundFromY(),
-			content->width(),
-			content->height()),
-		myrtlrect(0, backy, width(), backh),
-		st::historyReplyBg->c);
+	p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
 
 	const auto media = (!_previewDrawPreview && drawMsgText)
 		? drawMsgText->media()

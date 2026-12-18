@@ -314,7 +314,9 @@ InnerWidget::InnerWidget(
 	+ st::defaultDialogRow.padding.left())
 , _childListShown(std::move(childListShown))
 , _freezeTimer([=] { _shownList->unfreeze(); update(); }) {
-	_controller->defaultChatTheme()->repaintBackgroundRequests(
+	rpl::merge(
+		_controller->defaultChatTheme()->repaintBackgroundRequests(),
+		_controller->chatThemeRepaints()
 	) | rpl::on_next([=] {
 		update();
 	}, lifetime());
@@ -1038,7 +1040,7 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 		Window::GifPauseReason::Any);
 	auto fullWidth = width();
 	const auto r = e->rect();
-	const auto glass = _controller->defaultChatTheme()->glass();
+	const auto glass = _controller->currentChatTheme()->glass();
 	if (glass) {
 		const auto content = _controller->content();
 		const auto origin = content->mapFromGlobal(mapToGlobal(QPoint()));

@@ -2312,6 +2312,8 @@ PRIVATE
     window/window_separate_id.cpp
     window/window_separate_id.h
     window/session/window_session_media.cpp
+    window/window_glass.cpp
+    window/window_glass.h
     window/window_session_controller.cpp
     window/window_session_controller.h
     window/window_session_controller_link_info.h

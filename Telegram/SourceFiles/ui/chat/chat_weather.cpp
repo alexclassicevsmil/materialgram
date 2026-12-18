@@ -2,6 +2,7 @@
 
 #include "base/options.h"
 #include "ui/chat/glass_settings.h"
+#include "logs.h"
 #include "base/random.h"
 #include "styles/palette.h"
 
@@ -10,7 +11,7 @@
 namespace Ui {
 namespace {
 
-constexpr auto kFrame = crl::time(33);
+constexpr auto kFrame = crl::time(42);
 
 base::options::option<int> WeatherOption({
 	.id = "chat-weather",
@@ -58,6 +59,7 @@ void WeatherWidget::apply(Weather value) {
 	_weather = value;
 	_particles.clear();
 	_last = 0;
+	_logged = false;
 	if (value == Weather::None) {
 		_timer.cancel();
 	} else {
@@ -66,23 +68,45 @@ void WeatherWidget::apply(Weather value) {
 	update();
 }
 
-void WeatherWidget::tick() {
-	// Stand still while nobody looks, to not heat the computer.
-	if (!isVisible() || !window()->isActiveWindow()) {
-		_last = 0;
-		return;
-	}
+void WeatherWidget::ensureParticles() {
 	const auto snow = (_weather == Weather::Snow);
 	const auto area = width() * height();
-	const auto count = std::clamp(area / (snow ? 1450 : 1900), 60, 600);
+	const auto count = std::clamp(area / (snow ? 1600 : 2100), 60, 420);
 	while (int(_particles.size()) < count) {
 		_particles.push_back({ Random(), Random(), Random(), Random() * 6.28 });
 	}
 	_particles.resize(count);
+}
 
+void WeatherWidget::tick() {
+	if (!_logged) {
+		_logged = true;
+		LOG(("Weather: kind %1, size %2x%3, visible %4, active %5."
+			).arg(int(_weather)
+			).arg(width()
+			).arg(height()
+			).arg(isVisible() ? 1 : 0
+			).arg(window()->isActiveWindow() ? 1 : 0));
+	}
+	if (!isVisible() || width() <= 0 || height() <= 0) {
+		_last = 0;
+		return;
+	}
+	const auto first = _particles.empty();
+	ensureParticles();
+	if (window()->isMinimized() || !window()->isActiveWindow()) {
+		// Stand still while nobody looks, to not heat the computer.
+		_last = 0;
+		if (first) {
+			update();
+		}
+		return;
+	}
+
+	const auto snow = (_weather == Weather::Snow);
 	const auto now = crl::now();
 	const auto passed = _last
-		? std::min(now - _last, crl::time(50))
+		? std::min(now - _last, crl::time(80))
 		: kFrame;
 	const auto dt = passed / 1000.;
 	_last = now;

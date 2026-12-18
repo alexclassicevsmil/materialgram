@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_session_controller.h"
+#include "window/window_glass.h"
 
 #include "apiwrap.h"
 #include "api/api_cloud_password.h"
@@ -1583,6 +1584,7 @@ SessionController::SessionController(
 , _defaultChatTheme(std::make_shared<Ui::ChatTheme>())
 , _chatStyle(std::make_unique<Ui::ChatStyle>(session->colorIndicesValue())) {
 	init();
+	InstallGlassHooks();
 
 	_chatStyleTheme = _defaultChatTheme;
 	_chatStyle->apply(_defaultChatTheme.get());
@@ -3641,6 +3643,16 @@ void SessionController::setChatStyleTheme(
 	}
 	_chatStyleTheme = theme;
 	_chatStyle->apply(theme.get());
+
+	// Everything translucent shows the wallpaper of the open chat.
+	_chatStyleThemeLifetime.destroy();
+	if (theme) {
+		theme->repaintBackgroundRequests(
+		) | rpl::on_next([=] {
+			_chatThemeRepaints.fire({});
+		}, _chatStyleThemeLifetime);
+	}
+	_chatThemeRepaints.fire({});
 }
 
 void SessionController::clearCachedChatThemes() {

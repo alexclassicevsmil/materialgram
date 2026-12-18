@@ -2016,9 +2016,14 @@ void SetupAutoDownload(
 void SetupGlass(not_null<Ui::VerticalLayout*> container) {
 	Ui::AddDivider(container);
 	Ui::AddSkip(container);
-	Ui::AddSubsectionTitle(container, rpl::single(u"Стекло"_q));
 
-	const auto add = [&](const QString &title, Ui::GlassSetting setting) {
+	const auto addSlider = [&](
+			const QString &title,
+			int min,
+			int max,
+			int current,
+			Fn<void(int)> apply,
+			bool percent) {
 		container->add(
 			object_ptr<Ui::FlatLabel>(
 				container,
@@ -2037,21 +2042,58 @@ void SetupGlass(not_null<Ui::VerticalLayout*> container) {
 			st::settingsBigScalePadding);
 		const auto slider = result.slider;
 		const auto label = result.label;
-		const auto range = Ui::GlassRangeOf(setting);
-		const auto span = float64(range.max - range.min);
+		const auto span = float64(max - min);
 		const auto text = [=](int value) {
-			return (setting == Ui::GlassSetting::Blur)
-				? QString::number(value)
-				: (QString::number(value) + '%');
+			return percent
+				? (QString::number(value) + '%')
+				: QString::number(value);
 		};
-		slider->setValue((Ui::GlassValue(setting) - range.min) / span);
-		label->setText(text(Ui::GlassValue(setting)));
+		slider->setValue((current - min) / span);
+		label->setText(text(current));
 		slider->setChangeProgressCallback([=](float64 progress) {
-			const auto value = range.min
-				+ int(base::SafeRound(progress * span));
+			const auto value = min + int(base::SafeRound(progress * span));
 			label->setText(text(value));
-			Ui::SetGlassValue(setting, value);
+			apply(value);
 		});
+	};
+
+	Ui::AddSubsectionTitle(container, rpl::single(u"Скругление"_q));
+	const auto startRadius = Ui::CornerRadiusPercent();
+	const auto radiusChanged = container->lifetime(
+	).make_state<rpl::variable<bool>>(false);
+	addSlider(
+		u"Углы"_q,
+		0,
+		200,
+		startRadius,
+		[=](int value) {
+			Ui::SetCornerRadiusPercent(value);
+			*radiusChanged = (value != startRadius);
+		},
+		true);
+	const auto restart = container->add(
+		object_ptr<Ui::SlideWrap<Ui::SettingsButton>>(
+			container,
+			object_ptr<Ui::SettingsButton>(
+				container,
+				rpl::single(u"Перезапустить"_q),
+				st::settingsButtonNoIcon)));
+	restart->toggleOn(radiusChanged->value());
+	restart->entity()->addClickHandler([=] {
+		Core::Restart();
+	});
+
+	Ui::AddSkip(container);
+	Ui::AddSubsectionTitle(container, rpl::single(u"Стекло"_q));
+	const auto add = [&](const QString &title, Ui::GlassSetting setting) {
+		const auto range = Ui::GlassRangeOf(setting);
+		addSlider(
+			title,
+			range.min,
+			range.max,
+			Ui::GlassValue(setting),
+			[=](int value) { Ui::SetGlassValue(setting, value); },
+			(setting != Ui::GlassSetting::Blur));
 	};
 	add(u"Размытие"_q, Ui::GlassSetting::Blur);
 	add(u"Насыщенность"_q, Ui::GlassSetting::Saturation);

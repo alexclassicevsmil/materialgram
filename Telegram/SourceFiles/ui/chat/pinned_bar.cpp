@@ -39,7 +39,12 @@ PinnedBar::PinnedBar(
 
 	_wrap.entity()->paintRequest(
 	) | rpl::on_next([=](QRect clip) {
-		QPainter(_wrap.entity()).fillRect(clip, st::historyPinnedBg);
+		auto p = QPainter(_wrap.entity());
+		if (_backgroundPainter) {
+			_backgroundPainter(p, _wrap.entity(), clip);
+		} else {
+			p.fillRect(clip, st::historyPinnedBg);
+		}
 	}, lifetime());
 	_wrap.setAttribute(Qt::WA_OpaquePaintEvent);
 
@@ -276,6 +281,12 @@ rpl::producer<int> PinnedBar::heightValue() const {
 
 rpl::producer<> PinnedBar::barClicks() const {
 	return _barClicks.events();
+}
+
+void PinnedBar::setBackgroundPainter(
+		Fn<void(QPainter&, not_null<QWidget*>, QRect)> painter) {
+	_backgroundPainter = std::move(painter);
+	_wrap.entity()->update();
 }
 
 rpl::producer<> PinnedBar::barRightClicks() const {

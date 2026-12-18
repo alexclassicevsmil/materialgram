@@ -28,6 +28,7 @@ private:
 	};
 
 	void apply(Weather value);
+	void ensureParticles();
 	void tick();
 	void paint();
 
@@ -35,6 +36,7 @@ private:
 	base::Timer _timer;
 	crl::time _last = 0;
 	Weather _weather = Weather::None;
+	bool _logged = false;
 
 };
 
