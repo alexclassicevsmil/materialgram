@@ -3962,9 +3962,9 @@ HistoryView::PaintContext SessionController::preparePaintContext(
 		args.visibleAreaWidth,
 		args.visibleAreaHeight);
 	const auto viewport = QRect(
-		0,
+		-content()->mapFromGlobal(args.visibleAreaPositionGlobal).x(),
 		args.visibleAreaTop - visibleAreaTopLocal,
-		args.visibleAreaWidth,
+		content()->width(),
 		content()->height());
 	return args.theme->preparePaintContext(
 		_chatStyle.get(),

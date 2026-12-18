@@ -343,7 +343,7 @@ void SectionWidget::PaintBackground(
 		QRect clip) {
 	if (const auto id = theme->background().giftId) {
 		const auto fillHeight = controller->content()->height();
-		const auto fill = QSize(widget->width(), fillHeight);
+		const auto fill = QSize(controller->content()->width(), fillHeight);
 		const auto &state = theme->backgroundState(fill);
 		const auto make = [&] {
 			return MakeWrappedEmoji<Ui::Text::LimitedLoopsEmoji>(
@@ -361,12 +361,19 @@ void SectionWidget::PaintBackground(
 		}
 	}
 
+	// The wallpaper is one picture for the whole window, we paint
+	// the part of it that lies under this widget.
+	const auto content = controller->content();
+	const auto origin = content->mapFromGlobal(
+		widget->mapToGlobal(QPoint()));
+	const auto fromy = content->backgroundFromY();
+	auto p = QPainter(widget);
+	p.translate(-origin.x(), fromy);
 	PaintBackground(
+		p,
 		theme,
-		widget,
-		controller->content()->height(),
-		controller->content()->backgroundFromY(),
-		clip,
+		content->size(),
+		clip.translated(origin.x(), -fromy),
 		controller->isGifPausedAtLeastFor(GifPauseReason::Any));
 }
 

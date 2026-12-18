@@ -11313,7 +11313,11 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 	Ui::PaintGlass(
 		p,
 		controller()->currentChatTheme()->glass(),
-		QRect(0, content->backgroundFromY(), width(), content->height()),
+		QRect(
+			-content->mapFromGlobal(mapToGlobal(QPoint())).x(),
+			content->backgroundFromY(),
+			content->width(),
+			content->height()),
 		myrtlrect(0, backy, width(), backh),
 		st::historyReplyBg->c);
 

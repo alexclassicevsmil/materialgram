@@ -544,7 +544,11 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 	Ui::PaintGlass(
 		p,
 		_controller->currentChatTheme()->glass(),
-		QRect(0, content->backgroundFromY() - y(), width(), content->height()),
+		QRect(
+			-content->mapFromGlobal(mapToGlobal(QPoint())).x(),
+			content->backgroundFromY() - y(),
+			content->width(),
+			content->height()),
 		QRect(0, 0, width(), st::topBarHeight),
 		st::topBarBg->c);
 	if (slidingTop < 0) {

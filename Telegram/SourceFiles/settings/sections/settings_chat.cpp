@@ -35,6 +35,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/checkbox.h"
+#include "ui/widgets/continuous_sliders.h"
+#include "ui/chat/glass_settings.h"
+#include "ui/chat/chat_weather.h"
 #include "ui/widgets/color_editor.h"
 #include "ui/widgets/labels.h"
 #include "ui/chat/attach/attach_extensions.h"
@@ -2010,6 +2013,76 @@ void SetupAutoDownload(
 	Ui::AddSkip(container, st::settingsCheckboxesSkip);
 }
 
+void SetupGlass(not_null<Ui::VerticalLayout*> container) {
+	Ui::AddDivider(container);
+	Ui::AddSkip(container);
+	Ui::AddSubsectionTitle(container, rpl::single(u"Стекло"_q));
+
+	const auto add = [&](const QString &title, Ui::GlassSetting setting) {
+		container->add(
+			object_ptr<Ui::FlatLabel>(
+				container,
+				title,
+				st::defaultFlatLabel),
+			st::settingsSendTypePadding);
+		auto result = MakeSliderWithLabel(
+			container,
+			st::settingsScale,
+			st::settingsScaleLabel,
+			st::normalFont->spacew * 2,
+			st::settingsScaleLabel.style.font->width("300%"),
+			true);
+		container->add(
+			std::move(result.widget),
+			st::settingsBigScalePadding);
+		const auto slider = result.slider;
+		const auto label = result.label;
+		const auto range = Ui::GlassRangeOf(setting);
+		const auto span = float64(range.max - range.min);
+		const auto text = [=](int value) {
+			return (setting == Ui::GlassSetting::Blur)
+				? QString::number(value)
+				: (QString::number(value) + '%');
+		};
+		slider->setValue((Ui::GlassValue(setting) - range.min) / span);
+		label->setText(text(Ui::GlassValue(setting)));
+		slider->setChangeProgressCallback([=](float64 progress) {
+			const auto value = range.min
+				+ int(base::SafeRound(progress * span));
+			label->setText(text(value));
+			Ui::SetGlassValue(setting, value);
+		});
+	};
+	add(u"Размытие"_q, Ui::GlassSetting::Blur);
+	add(u"Насыщенность"_q, Ui::GlassSetting::Saturation);
+	add(u"Плотность"_q, Ui::GlassSetting::Density);
+	add(u"Шум"_q, Ui::GlassSetting::Noise);
+	add(u"Обводка"_q, Ui::GlassSetting::Outline);
+	add(u"Снежинки"_q, Ui::GlassSetting::Snow);
+
+	Ui::AddSkip(container);
+	Ui::AddSubsectionTitle(container, rpl::single(u"Осадки"_q));
+	const auto group = std::make_shared<Ui::RadioenumGroup<Ui::Weather>>(
+		Ui::CurrentWeather());
+	const auto addRadio = [&](Ui::Weather value, const QString &label) {
+		container->add(
+			object_ptr<Ui::Radioenum<Ui::Weather>>(
+				container,
+				group,
+				value,
+				label,
+				st::settingsSendType),
+			st::settingsSendTypePadding);
+	};
+	addRadio(Ui::Weather::None, u"Нет"_q);
+	addRadio(Ui::Weather::Snow, u"Снег"_q);
+	addRadio(Ui::Weather::Rain, u"Дождь"_q);
+	group->setChangedCallback([=](Ui::Weather value) {
+		Ui::SetWeather(value);
+	});
+	Ui::AddSkip(container);
+}
+
 void SetupChatBackground(
 		not_null<Window::SessionController*> controller,
 		not_null<Ui::VerticalLayout*> container,
@@ -2109,6 +2182,7 @@ void SetupChatBackground(
 			{ .radius = st::boxRadius },
 		} });
 	}
+	SetupGlass(container);
 }
 
 void SetupChatListQuickAction(

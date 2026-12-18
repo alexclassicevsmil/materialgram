@@ -467,6 +467,8 @@ PRIVATE
     ui/chat/chat_theme.cpp
     ui/chat/chat_theme.h
     ui/chat/chat_weather.cpp
+    ui/chat/glass_settings.cpp
+    ui/chat/glass_settings.h
     ui/chat/chat_weather.h
     ui/chat/chat_theme_readability.cpp
     ui/chat/chat_theme_readability.h

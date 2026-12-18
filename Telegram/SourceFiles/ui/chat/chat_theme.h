@@ -232,6 +232,7 @@ private:
 
 	QPixmap _glass;
 	qint64 _glassKey = 0;
+	int _glassRevision = 0;
 
 	CachedBackground _bubblesBackground;
 	QImage _bubblesBackgroundPrepared;

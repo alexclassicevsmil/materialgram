@@ -1,6 +1,7 @@
 #include "ui/chat/chat_weather.h"
 
 #include "base/options.h"
+#include "ui/chat/glass_settings.h"
 #include "base/random.h"
 #include "styles/palette.h"
 
@@ -10,7 +11,6 @@ namespace Ui {
 namespace {
 
 constexpr auto kFrame = crl::time(33);
-constexpr auto kSnowSize = 0.6;
 
 base::options::option<int> WeatherOption({
 	.id = "chat-weather",
@@ -121,7 +121,7 @@ void WeatherWidget::paint() {
 		if (snow) {
 			const auto x = particle.x * width()
 				+ std::sin(particle.phase) * 6.;
-			const auto radius = (1.6 + 2.6 * depth) * kSnowSize;
+			const auto radius = (1.6 + 2.6 * depth) * (GlassValue(GlassSetting::Snow) / 100.);
 			color.setAlphaF(0.7 + 0.3 * depth);
 			p.setPen(Qt::NoPen);
 			p.setBrush(color);

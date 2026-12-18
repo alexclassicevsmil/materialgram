@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/cached_round_corners.h"
 #include "ui/image/image_prepare.h"
 #include "ui/chat/chat_style.h"
+#include "ui/chat/glass_settings.h"
 #include "ui/chat/torn_edge.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_style.h"
@@ -25,10 +26,16 @@ namespace {
 
 using Corner = BubbleCornerRounding;
 
-constexpr auto kGlassAlpha = 0.70;
-constexpr auto kGlassPatternOpacity = 0.70;
 constexpr auto kNoiseSide = 128;
-constexpr auto kNoiseMaxAlpha = 4;
+constexpr auto kNoiseMaxAlpha = 20;
+
+[[nodiscard]] double GlassAlpha() {
+	return GlassValue(GlassSetting::Density) / 100.;
+}
+
+[[nodiscard]] double GlassNoiseOpacity() {
+	return GlassValue(GlassSetting::Noise) / 100.;
+}
 
 // Fine grain over the glass, tiled. Fixed seed, so it never flickers.
 [[nodiscard]] const QPixmap &GlassNoise() {
@@ -324,7 +331,7 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 
 [[nodiscard]] QColor GlassTint(const SimpleBubble &args, bool selected) {
 	auto result = args.st->messageStyle(args.outbg, selected).msgBg->c;
-	result.setAlphaF(result.alphaF() * kGlassAlpha);
+	result.setAlphaF(result.alphaF() * GlassAlpha());
 	return result;
 }
 
@@ -349,15 +356,21 @@ void PaintGlassBubble(QPainter &p, const SimpleBubble &args) {
 	if (UsePatternBubble(args)) {
 		auto simple = args;
 		simple.shadowed = false;
-		p.setOpacity(p.opacity() * kGlassPatternOpacity);
+		const auto saved = p.opacity();
+		p.setOpacity(saved * GlassAlpha());
 		PaintPatternBubble(p, simple);
-		p.setOpacity(p.opacity() / kGlassPatternOpacity);
+		p.setOpacity(saved);
 	} else {
 		p.setBrush(GlassTint(args, args.selected));
 		p.drawPath(path);
 	}
-	p.setBrush(QBrush(GlassNoise()));
-	p.drawPath(path);
+	{
+		const auto saved = p.opacity();
+		p.setOpacity(saved * GlassNoiseOpacity());
+		p.setBrush(QBrush(GlassNoise()));
+		p.drawPath(path);
+		p.setOpacity(saved);
+	}
 
 	const auto line = double(st::lineWidth);
 	p.setBrush(Qt::NoBrush);
@@ -396,15 +409,21 @@ void PaintGlass(
 		rect.width() * sx,
 		rect.height() * sy));
 	p.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
-	tint.setAlphaF(tint.alphaF() * kGlassAlpha);
+	tint.setAlphaF(tint.alphaF() * GlassAlpha());
 	p.fillRect(rect, tint);
-	p.fillRect(rect, QBrush(GlassNoise()));
+	{
+		const auto saved = p.opacity();
+		p.setOpacity(saved * GlassNoiseOpacity());
+		p.fillRect(rect, QBrush(GlassNoise()));
+		p.setOpacity(saved);
+	}
 }
 
 QColor GlassOutline(const QColor &background) {
+	const auto value = GlassValue(GlassSetting::Outline);
 	return (background.lightness() < 128)
-		? QColor(255, 255, 255, 204)
-		: QColor(0, 0, 0, 122);
+		? QColor(255, 255, 255, value * 255 / 100)
+		: QColor(0, 0, 0, value * 122 / 80);
 }
 
 std::unique_ptr<BubblePattern> PrepareBubblePattern(

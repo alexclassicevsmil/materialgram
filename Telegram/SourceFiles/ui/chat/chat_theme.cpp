@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/chat_theme.h"
 
 #include "ui/color_contrast.h"
+#include "ui/chat/glass_settings.h"
 #include "ui/emoji_config.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"
@@ -32,9 +33,7 @@ constexpr auto kBackgroundFadeDuration = crl::time(200);
 constexpr auto kMinimumTiledSize = 512;
 constexpr auto kMaxSize = 2960;
 constexpr auto kGlassScale = 8;
-constexpr auto kGlassRadius = 6;
 constexpr auto kGlassSide = 240;
-constexpr auto kGlassSaturation = 3.;
 constexpr auto kMaxContrastValue = 21.;
 constexpr auto kMinAcceptableContrast = 1.14;// 4.5;
 
@@ -683,8 +682,10 @@ const QPixmap *ChatTheme::glass() {
 		: cached
 		? now.pixmap.cacheKey()
 		: source.cacheKey();
-	if (_glass.isNull() || _glassKey != key) {
+	const auto revision = GlassRevision();
+	if (_glass.isNull() || _glassKey != key || _glassRevision != revision) {
 		_glassKey = key;
+		_glassRevision = revision;
 		const auto area = cached ? now.area : source.size();
 		const auto size = color
 			? QSize(1, 1)
@@ -705,8 +706,12 @@ const QPixmap *ChatTheme::glass() {
 				p.drawImage(QRect(QPoint(), size), source);
 			}
 		}
-		image = Images::BlurLargeImage(std::move(image), kGlassRadius);
-		Saturate(image, kGlassSaturation);
+		const auto radius = int(std::lround(
+			GlassValue(GlassSetting::Blur) * 0.3));
+		if (radius > 0) {
+			image = Images::BlurLargeImage(std::move(image), radius);
+		}
+		Saturate(image, GlassValue(GlassSetting::Saturation) / 100.);
 		_glass = PixmapFromImage(std::move(image));
 	}
 	return &_glass;
