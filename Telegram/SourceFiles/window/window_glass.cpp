@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "core/application.h"
 #include "mainwidget.h"
+#include "mainwindow.h"
 #include "ui/chat/chat_theme.h"
 #include "ui/chat/message_bubble.h"
 #include "ui/glass_hook.h"
@@ -27,7 +28,7 @@ bool FillGlass(
 		const QColor &tint) {
 	const auto window = Core::App().activePrimaryWindow();
 	const auto controller = window ? window->sessionController() : nullptr;
-	if (!controller) {
+	if (!controller || !controller->widget()->sessionContent()) {
 		return false;
 	}
 	const auto glass = controller->currentChatTheme()->glass();

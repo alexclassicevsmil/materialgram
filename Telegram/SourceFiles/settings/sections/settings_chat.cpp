@@ -2080,7 +2080,8 @@ void SetupGlass(not_null<Ui::VerticalLayout*> container) {
 				st::settingsButtonNoIcon)));
 	restart->toggleOn(radiusChanged->value());
 	restart->entity()->addClickHandler([=] {
-		Core::Restart();
+		// Options are written to disk with a small delay.
+		base::call_delayed(1200, [] { Core::Restart(); });
 	});
 
 	Ui::AddSkip(container);
