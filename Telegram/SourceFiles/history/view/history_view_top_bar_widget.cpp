@@ -547,9 +547,6 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		QRect(0, content->backgroundFromY() - y(), width(), content->height()),
 		QRect(0, 0, width(), st::topBarHeight),
 		st::topBarBg->c);
-	p.fillRect(
-		QRect(0, st::topBarHeight - st::lineWidth, width(), st::lineWidth),
-		Ui::GlassOutline(st::topBarBg->c));
 	if (slidingTop < 0) {
 		p.translate(0, slidingTop + st::topBarHeight);
 		paintTopBar(p);

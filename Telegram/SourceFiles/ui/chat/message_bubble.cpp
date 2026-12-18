@@ -28,7 +28,7 @@ using Corner = BubbleCornerRounding;
 constexpr auto kGlassAlpha = 0.70;
 constexpr auto kGlassPatternOpacity = 0.70;
 constexpr auto kNoiseSide = 128;
-constexpr auto kNoiseMaxAlpha = 14;
+constexpr auto kNoiseMaxAlpha = 4;
 
 // Fine grain over the glass, tiled. Fixed seed, so it never flickers.
 [[nodiscard]] const QPixmap &GlassNoise() {

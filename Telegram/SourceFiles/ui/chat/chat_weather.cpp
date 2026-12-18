@@ -121,14 +121,14 @@ void WeatherWidget::paint() {
 		if (snow) {
 			const auto x = particle.x * width()
 				+ std::sin(particle.phase) * 6.;
-			const auto radius = (0.6 + 0.9 * depth) * kSnowSize;
-			color.setAlphaF(0.45 + 0.5 * depth);
+			const auto radius = (1.6 + 2.6 * depth) * kSnowSize;
+			color.setAlphaF(0.7 + 0.3 * depth);
 			p.setPen(Qt::NoPen);
 			p.setBrush(color);
 			p.drawEllipse(QPointF(x, y), radius, radius);
 		} else {
 			const auto x = particle.x * width();
-			color.setAlphaF(0.2 + 0.4 * depth);
+			color.setAlphaF(0.35 + 0.45 * depth);
 			p.setPen(QPen(color, 0.6 + depth));
 			p.drawLine(
 				QPointF(x, y),

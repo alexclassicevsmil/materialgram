@@ -8267,7 +8267,7 @@ void HistoryWidget::updateControlsGeometry() {
 	if (!_weather) {
 		_weather = base::make_unique_q<Ui::WeatherWidget>(this);
 		_weather->show();
-		_weather->lower();
+		_weather->raise();
 		_scroll->geometryValue(
 		) | rpl::on_next([=](QRect geometry) {
 			_weather->setGeometry(geometry);
@@ -11316,9 +11316,6 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 		QRect(0, content->backgroundFromY(), width(), content->height()),
 		myrtlrect(0, backy, width(), backh),
 		st::historyReplyBg->c);
-	p.fillRect(
-		myrtlrect(0, backy, width(), st::lineWidth),
-		Ui::GlassOutline(st::historyReplyBg->c));
 
 	const auto media = (!_previewDrawPreview && drawMsgText)
 		? drawMsgText->media()
