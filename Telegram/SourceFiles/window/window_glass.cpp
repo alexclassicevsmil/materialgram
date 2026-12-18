@@ -41,11 +41,7 @@ bool FillGlass(
 	Ui::PaintGlass(
 		p,
 		glass,
-		QRect(
-			-origin.x(),
-			content->backgroundFromY() - origin.y(),
-			content->width(),
-			content->height()),
+		QRect(-origin, content->size()),
 		rect,
 		tint);
 	return true;
