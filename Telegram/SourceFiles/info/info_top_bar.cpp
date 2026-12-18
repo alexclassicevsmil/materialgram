@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "info/info_top_bar.h"
 
+#include "ui/glass_hook.h"
+
 #include "dialogs/ui/dialogs_stories_list.h"
 #include "lang/lang_keys.h"
 #include "info/info_wrap_widget.h"
@@ -511,8 +513,12 @@ void TopBar::paintEvent(QPaintEvent *e) {
 		startHighlightAnimation();
 	}
 	if (!_roundRect) {
-		const auto brush = anim::brush(_st.bg, _st.highlightBg, highlight);
-		p.fillRect(e->rect(), brush);
+		if (highlight <= 0.) {
+			Ui::PaintGlassFill(p, this, e->rect(), _st.bg->c);
+		} else {
+			const auto brush = anim::brush(_st.bg, _st.highlightBg, highlight);
+			p.fillRect(e->rect(), brush);
+		}
 	} else if (highlight > 0.) {
 		p.setPen(Qt::NoPen);
 		p.setBrush(anim::brush(_st.bg, _st.highlightBg, highlight));
@@ -520,6 +526,15 @@ void TopBar::paintEvent(QPaintEvent *e) {
 			rect() + style::margins(0, 0, 0, _st.radius * 2),
 			_st.radius,
 			_st.radius);
+	} else if (Ui::GlassActive()) {
+		p.setRenderHint(QPainter::Antialiasing);
+		auto path = QPainterPath();
+		path.addRoundedRect(
+			QRectF(rect() + style::margins(0, 0, 0, _st.radius * 2)),
+			_st.radius,
+			_st.radius);
+		p.setClipPath(path);
+		Ui::PaintGlassFill(p, this, e->rect(), _st.bg->c);
 	} else {
 		_roundRect->paintSomeRounded(
 			p,

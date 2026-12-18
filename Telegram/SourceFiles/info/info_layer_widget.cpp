@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "info/info_layer_widget.h"
 
+#include "ui/glass_hook.h"
+
 #include "info/info_content_widget.h"
 #include "info/info_top_bar.h"
 #include "info/info_memento.h"
@@ -368,6 +370,14 @@ void LayerWidget::paintEvent(QPaintEvent *e) {
 		if (clip.intersects(bottom)) {
 			if (const auto rounding = _contentWrap->bottomSkipRounding()) {
 				rounding->paint(p, rect(), RectPart::FullBottom);
+			} else if (Ui::GlassActive()) {
+				p.setRenderHint(QPainter::Antialiasing);
+				auto path = QPainterPath();
+				path.addRoundedRect(QRectF(rect()), radius, radius);
+				p.setClipPath(path);
+				Ui::PaintGlassFill(p, this, bottom, st::boxBg->c);
+				p.setClipping(false);
+				p.setRenderHint(QPainter::Antialiasing, false);
 			} else {
 				Ui::FillRoundRect(p, bottom, st::boxBg, {
 					.p = { QPixmap(), QPixmap(), corners.p[2], corners.p[3] }

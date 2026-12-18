@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "info/info_content_widget.h"
 
+#include "ui/glass_hook.h"
+
 #include "api/api_who_reacted.h"
 #include "boxes/peer_list_box.h"
 #include "data/data_chat.h"
@@ -84,6 +86,7 @@ ContentWidget::ContentWidget(
 	using namespace rpl::mappers;
 
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	Ui::MarkGlassSurface(this);
 	_controller->wrapValue(
 	) | rpl::on_next([this](Wrap value) {
 		if (value != Wrap::Layer) {
@@ -160,7 +163,7 @@ bool ContentWidget::isStackBottom() const {
 void ContentWidget::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 	if (_paintPadding.isNull()) {
-		p.fillRect(e->rect(), _bg);
+		Ui::PaintGlassFill(p, this, e->rect(), _bg->c);
 	} else {
 		const auto &r = e->rect();
 		const auto padding = QMargins(
@@ -168,7 +171,7 @@ void ContentWidget::paintEvent(QPaintEvent *e) {
 			std::min(0, (r.top() - _paintPadding.top())),
 			0,
 			std::min(0, (r.bottom() - _paintPadding.bottom())));
-		p.fillRect(r + padding, _bg);
+		Ui::PaintGlassFill(p, this, r + padding, _bg->c);
 	}
 }
 
